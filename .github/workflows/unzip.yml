@@ -1,0 +1,26 @@
+name: unzip
+on: push
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          shopt -s nullglob dotglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then exit 0; fi
+          mkdir -p /tmp/extract
+          for z in "${zips[@]}"; do unzip -o "$z" -d /tmp/extract; rm "$z"; done
+          rm -rf /tmp/extract/__MACOSX
+          entries=(/tmp/extract/*)
+          if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ]; then src="${entries[0]}"; else src=/tmp/extract; fi
+          cp -a "$src"/. .
+          rm -f .github/workflows/unzip.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Extract uploaded archive" || exit 0
+          git push
